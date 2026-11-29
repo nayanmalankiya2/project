@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import * as api from '../api';
 import StudentForm from './StudentForm';
 import { computePerformance } from './PerformanceCard';
+import { getEnrolmentNumber } from '../students';
 
 const StudentsManager = ({ canEdit = true, canAddStudent = true }) => {
   const [students, setStudents] = useState([]);
@@ -78,7 +79,7 @@ const StudentsManager = ({ canEdit = true, canAddStudent = true }) => {
 
   const filtered = students.filter((s) =>
     s.name.toLowerCase().includes(search.toLowerCase()) ||
-    s.enrolmentNumber.toLowerCase().includes(search.toLowerCase()) ||
+    getEnrolmentNumber(s).toLowerCase().includes(search.toLowerCase()) ||
     s.className.toLowerCase().includes(search.toLowerCase())
   );
 
@@ -98,7 +99,7 @@ const StudentsManager = ({ canEdit = true, canAddStudent = true }) => {
 
       <div className="search-bar">
         <input
-          placeholder="🔍 Search by name, roll number or class..."
+          placeholder="🔍 Search by name, enrolment number or class..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
@@ -138,7 +139,7 @@ const StudentsManager = ({ canEdit = true, canAddStudent = true }) => {
                         </div>
                       </div>
                     </td>
-                    <td>{s.enrolmentNumber}</td>
+                    <td>{getEnrolmentNumber(s) || '—'}</td>
                     <td>{s.className}</td>
                     <td>{s.phone || '—'}</td>
                     <td>

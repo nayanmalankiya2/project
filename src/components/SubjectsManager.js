@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import * as api from '../api';
 
-const SubjectsManager = ({ canEdit = true, canAddSubject = true }) => {
+const SubjectsManager = ({ canEdit = true, canAddSubject = true, onSubjectDeleted }) => {
   const [subjects, setSubjects] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -59,10 +59,11 @@ const SubjectsManager = ({ canEdit = true, canAddSubject = true }) => {
   };
 
   const handleDelete = async (id) => {
-    if (window.confirm('Are you sure you want to delete this subject?')) {
+    if (window.confirm('Delete this subject and all of its marks?')) {
       try {
         await api.deleteSubject(id);
         loadSubjects();
+        onSubjectDeleted?.();
       } catch (err) {
         alert(err.response?.data?.message || 'Failed to delete subject');
       }

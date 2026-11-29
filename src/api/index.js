@@ -46,5 +46,6 @@ export const getMarks = () => api.get('/marks');
 export const createMark = (data) => api.post('/marks', data);
 export const updateMark = (id, data) => api.put(`/marks/${id}`, data);
 export const deleteMark = (id) => api.delete(`/marks/${id}`);
+export const deleteStudentMarks = (studentId) => api.delete(`/marks/student/${studentId}`);
 
 export default api;

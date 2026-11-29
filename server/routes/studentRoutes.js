@@ -5,6 +5,24 @@ const User = require('../models/User');
 const { protect, authorize } = require('../middleware/authMiddleware');
 
 const router = express.Router();
+const studentProfileFields = ['name', 'enrolmentNumber', 'className', 'email', 'phone', 'address'];
+
+const saveStudentLogin = async (student, user, undoProfileLink) => {
+  const link = { _id: student._id, user: user._id };
+  try {
+    await user.save();
+  } catch (err) {
+    // The login write may have reached the database before failing.
+    await User.findByIdAndDelete(user._id);
+    await undoProfileLink(link);
+    throw err;
+  }
+
+  if (await Student.exists(link)) return true;
+
+  await User.findByIdAndDelete(user._id);
+  return false;
+};
 
 // @route   GET /api/students/me
 // @desc    Get the logged-in student's own profile (accessible by any authenticated user)
@@ -92,21 +110,24 @@ router.post('/', async (req, res) => {
   try {
     const { username, password, ...studentData } = req.body;
 
-    let userId = null;
+    let user = null;
     if (username && password) {
       const salt = await bcrypt.genSalt(10);
       const hashedPassword = await bcrypt.hash(password, salt);
-      const user = await User.create({
+      user = new User({
         name: studentData.name,
         username,
         email: studentData.email || null,
         password: hashedPassword,
         role: 'student',
       });
-      userId = user._id;
     }
 
-    const student = await Student.create({ ...studentData, user: userId });
+    const student = await Student.create({ ...studentData, user: user?._id ?? null });
+    if (user && !(await saveStudentLogin(student, user, (link) => Student.findOneAndDelete(link)))) {
+      return res.status(409).json({ message: 'The student profile changed while creating the login.' });
+    }
+
     res.status(201).json(student);
   } catch (err) {
     res.status(400).json({ message: err.message });
@@ -117,38 +138,67 @@ router.post('/', async (req, res) => {
 // @desc    Update a student. If username/password provided, creates or updates the linked student login account
 router.put('/:id', async (req, res) => {
   try {
-    const { username, password, ...studentData } = req.body;
+    if (Object.hasOwn(req.body, 'user')) {
+      return res.status(400).json({ message: 'This form cannot change the linked login account.' });
+    }
+    const { username, password } = req.body;
 
     const student = await Student.findById(req.params.id);
     if (!student) return res.status(404).json({ message: 'Student not found' });
 
+    for (const field of studentProfileFields) {
+      if (Object.hasOwn(req.body, field)) student.set(field, req.body[field]);
+    }
+
+    const previousUserId = student.user ?? null;
+    let newUser = null;
     // Create or update linked user account
     if (username) {
-      let user = student.user ? await User.findById(student.user) : null;
+      const user = previousUserId ? await User.findById(previousUserId).select('name role') : null;
       if (user) {
-        const updates = { name: studentData.name || user.name, username };
+        if (user.role !== 'student') {
+          return res.status(409).json({ message: 'Only student login accounts can be edited here.' });
+        }
+        await student.validate();
+        const updates = { name: Object.hasOwn(req.body, 'name') ? student.name : user.name, username };
         if (password) {
           const salt = await bcrypt.genSalt(10);
           updates.password = await bcrypt.hash(password, salt);
         }
-        user = await User.findByIdAndUpdate(user._id, updates, { new: true });
+        const result = await User.updateOne({ _id: user._id, role: 'student' }, updates, { runValidators: true });
+        if (result.matchedCount === 0) {
+          return res.status(409).json({ message: 'The linked student login changed while it was being edited.' });
+        }
       } else {
         const salt = await bcrypt.genSalt(10);
-        user = await User.create({
-          name: studentData.name,
+        newUser = new User({
+          name: student.name,
           username,
-          email: studentData.email || null,
+          email: student.email || null,
           password: await bcrypt.hash(password || 'student123', salt),
           role: 'student',
         });
+        // Only attach the new login if the original link is still current.
+        student.$where = { user: previousUserId };
+        student.user = newUser._id;
       }
-      student.user = user._id;
     }
 
-    Object.assign(student, studentData);
     await student.save();
+    if (newUser) {
+      const loginSaved = await saveStudentLogin(student, newUser, (link) =>
+        Student.updateOne(link, { $set: { user: previousUserId } })
+      );
+      if (!loginSaved) {
+        return res.status(409).json({ message: 'The student profile changed while creating the login.' });
+      }
+    }
+
     res.json(student);
   } catch (err) {
+    if (err.name === 'DocumentNotFoundError') {
+      return res.status(409).json({ message: 'The student profile changed while it was being edited.' });
+    }
     res.status(400).json({ message: err.message });
   }
 });

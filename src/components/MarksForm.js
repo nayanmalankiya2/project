@@ -1,4 +1,6 @@
 import React, { useState } from 'react';
+import { getMaximumMarks } from '../marks';
+import { getEnrolmentNumber } from '../students';
 
 const MarksForm = ({ student, subjects, existingMarks, onSubmit, onCancel, isEdit }) => {
   // Build initial values from existing marks
@@ -32,7 +34,7 @@ const MarksForm = ({ student, subjects, existingMarks, onSubmit, onCancel, isEdi
       <div className="modal">
         <h3>{isEdit ? 'Edit Marks' : 'Add Marks'} — {student.name}</h3>
         <p className="modal-sub">
-          <span className="badge badge-neutral">{student.rollNumber}</span>
+          <span className="badge badge-neutral">{getEnrolmentNumber(student) || '—'}</span>
           <span className="badge">{student.className}</span>
         </p>
         {error && <div className="alert alert-error">{error}</div>}
@@ -40,6 +42,7 @@ const MarksForm = ({ student, subjects, existingMarks, onSubmit, onCancel, isEdi
           <div className="marks-form-list">
             {subjects.map((sub) => {
               const existing = existingMarks.find((m) => m.subject?._id === sub._id);
+              const maxMarks = getMaximumMarks(existing, sub);
               return (
                 <div className="marks-form-row" key={sub._id}>
                   <div className="marks-form-label">
@@ -49,13 +52,13 @@ const MarksForm = ({ student, subjects, existingMarks, onSubmit, onCancel, isEdi
                   <input
                     type="number"
                     min="0"
-                    max={sub.maxMarks || 100}
+                    max={maxMarks}
                     value={values[sub._id]}
                     onChange={(e) => handleChange(sub._id, e.target.value)}
                     placeholder={existing ? `Current: ${existing.marksObtained}` : '—'}
                     className="mark-input"
                   />
-                  <span className="marks-form-max">/ {sub.maxMarks || 100}</span>
+                  <span className="marks-form-max">/ {maxMarks}</span>
                 </div>
               );
             })}

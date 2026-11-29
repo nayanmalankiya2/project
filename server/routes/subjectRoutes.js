@@ -1,4 +1,5 @@
 const express = require('express');
+const Mark = require('../models/Mark');
 const Subject = require('../models/Subject');
 const { protect, authorize } = require('../middleware/authMiddleware');
 
@@ -33,7 +34,12 @@ router.post('/', authorize('admin'), async (req, res) => {
 // @desc    Update a subject (admin only)
 router.put('/:id', authorize('admin'), async (req, res) => {
   try {
-    const subject = await Subject.findByIdAndUpdate(req.params.id, req.body, { new: true, runValidators: true });
+    const { name, code, maxMarks } = req.body;
+    const subject = await Subject.findByIdAndUpdate(
+      req.params.id,
+      { name, code, maxMarks },
+      { returnDocument: 'after', runValidators: true }
+    );
     if (!subject) return res.status(404).json({ message: 'Subject not found' });
     res.json(subject);
   } catch (err) {
@@ -42,11 +48,13 @@ router.put('/:id', authorize('admin'), async (req, res) => {
 });
 
 // @route   DELETE /api/subjects/:id
-// @desc    Delete a subject (admin only)
+// @desc    Delete a subject and its marks (admin only)
 router.delete('/:id', authorize('admin'), async (req, res) => {
   try {
     const subject = await Subject.findByIdAndDelete(req.params.id);
-    if (!subject) return res.status(404).json({ message: 'Subject not found' });
+    // Also retry the marks cleanup if a previous request already removed the subject.
+    const { deletedCount } = await Mark.deleteMany({ subject: req.params.id });
+    if (!subject && deletedCount === 0) return res.status(404).json({ message: 'Subject not found' });
     res.json({ message: 'Subject deleted' });
   } catch (err) {
     res.status(500).json({ message: err.message });

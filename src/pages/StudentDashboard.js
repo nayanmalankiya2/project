@@ -3,6 +3,8 @@ import Navbar from '../components/Navbar';
 import PerformanceCard from '../components/PerformanceCard';
 import * as api from '../api';
 import { useAuth } from '../auth/AuthContext';
+import { getMaximumMarks, isPassingScore } from '../marks';
+import { getEnrolmentNumber } from '../students';
 // REMOVED: import StudentProfileForm from '../components/StudentProfileForm'; - students cannot edit profile
 
 const StudentDashboard = () => {
@@ -25,7 +27,7 @@ useEffect(() => {
         const profile = profileRes.data;
         setStudent({
           name: profile.name || user.name,
-          rollNumber: profile.rollNumber || '—',
+          enrolmentNumber: getEnrolmentNumber(profile),
           className: profile.className || '—',
           email: profile.email || '',
           phone: profile.phone || '',
@@ -33,7 +35,7 @@ useEffect(() => {
         });
       } catch (err) {
         // fallback to basic info if profile fetch fails
-        setStudent({ name: user.name, rollNumber: '—', className: '—' });
+        setStudent({ name: user.name, className: '—' });
       } finally {
         setLoading(false);
       }
@@ -71,17 +73,19 @@ useEffect(() => {
                 </thead>
                 <tbody>
                   {subjects.map((sub) => {
-                    const m = marks.find((x) => x.subject?._id === sub._id);
+                    const mark = marks.find((x) => x.subject?._id === sub._id);
+                    const maxMarks = getMaximumMarks(mark, sub);
+                    const passed = mark && isPassingScore(mark.marksObtained, maxMarks);
                     return (
                       <tr key={sub._id}>
                         <td><strong>{sub.name}</strong></td>
                         <td><span className="badge badge-neutral">{sub.code}</span></td>
-                        <td className={m && m.marksObtained < 40 ? 'mark-fail' : ''}>{m ? m.marksObtained : '—'}</td>
-                        <td>{sub.maxMarks}</td>
+                        <td className={mark && !passed ? 'mark-fail' : ''}>{mark ? mark.marksObtained : '—'}</td>
+                        <td>{maxMarks}</td>
                         <td>
-                          {m ? (
-                            <span className={`badge ${m.marksObtained >= 40 ? 'badge-pass' : 'badge-fail'}`}>
-                              {m.marksObtained >= 40 ? 'Passed' : 'Failed'}
+                          {mark ? (
+                            <span className={`badge ${passed ? 'badge-pass' : 'badge-fail'}`}>
+                              {passed ? 'Passed' : 'Failed'}
                             </span>
                           ) : (
                             <span className="badge badge-neutral">Not available</span>

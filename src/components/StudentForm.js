@@ -38,15 +38,10 @@ const isValidPhone = (phone) => /^\d{10}$/.test(phone);
 const StudentForm = ({ onSubmit, onCancel, initialData }) => {
   const [form, setForm] = useState(sanitize(initialData));
   const [error, setError] = useState('');
-  const [selectedDivision, setSelectedDivision] = useState('');
+  const currentDivision = initialData?.className;
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
-  };
-
-  const handleDivisionChange = (e) => {
-    setSelectedDivision(e.target.value);
-    setForm({ ...form, className: e.target.value });
   };
 
   const handleSubmit = (e) => {
@@ -65,7 +60,7 @@ const StudentForm = ({ onSubmit, onCancel, initialData }) => {
     }
 
     // Validate class/division selection
-    if (!selectedDivision) {
+    if (!form.className) {
       setError('Please select a class division');
       return;
     }
@@ -131,11 +126,14 @@ const StudentForm = ({ onSubmit, onCancel, initialData }) => {
               <select
                 name="className"
                 value={form.className}
-                onChange={handleDivisionChange}
+                onChange={handleChange}
               >
                 <option value="" disabled>
                   Select Division
                 </option>
+                {currentDivision && !divisions.includes(currentDivision) && (
+                  <option value={currentDivision}>{currentDivision}</option>
+                )}
                 {divisions.map((division) => (
                   <option key={division} value={division}>
                     {division}

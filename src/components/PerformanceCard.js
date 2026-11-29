@@ -1,4 +1,6 @@
 import React from 'react';
+import { getMaximumMarks, getPassingMarks, isPassingScore } from '../marks';
+import { getEnrolmentNumber } from '../students';
 
 // Compute performance index from a student's marks
 export const computePerformance = (marks) => {
@@ -17,10 +19,13 @@ export const computePerformance = (marks) => {
 
   let totalObtained = 0;
   let totalMax = 0;
+  let totalPassingMarks = 0;
 
-  marksWithSubjects.forEach((m) => {
-    totalObtained += m.marksObtained;
-    totalMax += m.maxMarks || 100;
+  marksWithSubjects.forEach((mark) => {
+    const maxMarks = getMaximumMarks(mark, mark.subject) || 100;
+    totalObtained += mark.marksObtained;
+    totalMax += maxMarks;
+    totalPassingMarks += getPassingMarks(maxMarks);
   });
 
   const percentage = (totalObtained / totalMax) * 100;
@@ -35,7 +40,7 @@ export const computePerformance = (marks) => {
   else if (percentage >= 70) grade = 'B+';
   else if (percentage >= 60) grade = 'B';
   else if (percentage >= 50) grade = 'C';
-  else if (percentage >= 40) grade = 'D';
+  else if (isPassingScore(totalObtained, totalMax, totalPassingMarks)) grade = 'D';
   else grade = 'F';
 
   return {
@@ -67,7 +72,9 @@ const PerformanceCard = ({ student, marks, compact }) => {
           <h3>{student?.name || 'Student'}</h3>
           {!compact && (
             <>
-              <span className="perf-roll">Roll: {student?.rollNumber} | {student?.className}</span>
+              <span className="perf-roll">
+                Enrolment No. {getEnrolmentNumber(student) || '—'} | {student?.className}
+              </span>
               <span className={`badge ${perf.grade === 'N/A' ? 'badge-neutral' : 'badge-grade'}`}>Grade: {perf.grade}</span>
             </>
           )}

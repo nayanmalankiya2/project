@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import * as api from '../api';
 import { useAuth } from '../auth/AuthContext';
+import { getEnrolmentNumber } from '../students';
 
 // Student profile — read-only by default, edit mode opens via the "Edit" button.
 // Only name, email, phone, address are editable; username/password never are.
@@ -92,8 +93,8 @@ const StudentProfileForm = ({ profile, onSaved, onClose }) => {
                     <td>{profile?.name || '—'}</td>
                   </tr>
                   <tr>
-                    <td className="profile-label">Roll Number</td>
-                    <td>{profile?.rollNumber || '—'}</td>
+                    <td className="profile-label">Enrolment Number</td>
+                    <td>{getEnrolmentNumber(profile) || '—'}</td>
                   </tr>
                   <tr>
                     <td className="profile-label">Class</td>

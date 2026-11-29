@@ -9,8 +9,10 @@ import * as api from '../api';
 const AdminDashboard = () => {
   const [tab, setTab] = useState('students');
   const [stats, setStats] = useState({ students: 0, users: 0, subjects: 0, marks: 0 });
+  const [statsRevision, setStatsRevision] = useState(0);
 
   useEffect(() => {
+    let active = true;
     const loadStats = async () => {
       try {
         const [u, s, sub, m] = await Promise.all([
@@ -19,18 +21,25 @@ const AdminDashboard = () => {
           api.getSubjects(),
           api.getMarks(),
         ]);
-        setStats({ users: u.data.length, students: s.data.length, subjects: sub.data.length, marks: m.data.length });
+        if (active) {
+          setStats({ users: u.data.length, students: s.data.length, subjects: sub.data.length, marks: m.data.length });
+        }
       } catch (err) {
         // ignore
       }
     };
     loadStats();
-  }, [tab]);
+    return () => { active = false; };
+  }, [tab, statsRevision]);
 
   const tabs = [
     { id: 'students', label: '👨‍🎓 Students', component: <StudentsManager canEdit={true} canAddStudent={true} /> },
     { id: 'users', label: '👤 Users', component: <UsersManager /> },
-    { id: 'subjects', label: '📚 Subjects', component: <SubjectsManager canEdit /> },
+    {
+      id: 'subjects',
+      label: '📚 Subjects',
+      component: <SubjectsManager canEdit onSubjectDeleted={() => setStatsRevision((revision) => revision + 1)} />,
+    },
     { id: 'marks', label: '📝 Marks', component: <MarksManager canEdit={false} /> },
   ];
 
@@ -41,7 +50,10 @@ const AdminDashboard = () => {
         <div className="stat-card"><span className="stat-icon">👨‍🎓</span><div><h3>{stats.students}</h3><p>Students</p></div></div>
         <div className="stat-card"><span className="stat-icon">👤</span><div><h3>{stats.users}</h3><p>Users</p></div></div>
         <div className="stat-card"><span className="stat-icon">📚</span><div><h3>{stats.subjects}</h3><p>Subjects</p></div></div>
-        <div className="stat-card"><span className="stat-icon">📝</span><div><h3>{stats.marks}</h3><p>Marks Entries</p></div></div>
+        <div className="stat-card" role="group" aria-labelledby="admin-marks-entries-label">
+          <span className="stat-icon">📝</span>
+          <div><h3>{stats.marks}</h3><p id="admin-marks-entries-label">Marks Entries</p></div>
+        </div>
       </div>
       <div className="tabs">
         {tabs.map((t) => (

@@ -29,3 +29,20 @@ test('shows no results when all marked subjects were deleted', () => {
     grade: 'N/A',
   });
 });
+
+test.each([
+  ['D', [[19, 50]]],
+  ['F', [[18, 50]]],
+  ['D', [[19, 50], [40, 100]]],
+  ['F', [[19, 50], [39, 100]]],
+  ['D', [[40, 100]]],
+  ['F', [[39, 100]]],
+])('assigns grade %s for scores %j', (grade, scores) => {
+  const marks = scores.map(([marksObtained, maxMarks], index) => ({
+    subject: { _id: String(index) },
+    marksObtained,
+    maxMarks,
+  }));
+
+  expect(computePerformance(marks).grade).toBe(grade);
+});
