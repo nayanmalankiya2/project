@@ -2,7 +2,9 @@ import React from 'react';
 
 // Compute performance index from a student's marks
 export const computePerformance = (marks) => {
-  if (!marks || marks.length === 0) {
+  // A deleted subject is returned as null when the API populates its marks.
+  const marksWithSubjects = (marks ?? []).filter((mark) => mark.subject);
+  if (marksWithSubjects.length === 0) {
     return {
       totalObtained: 0,
       totalMax: 0,
@@ -16,13 +18,13 @@ export const computePerformance = (marks) => {
   let totalObtained = 0;
   let totalMax = 0;
 
-  marks.forEach((m) => {
+  marksWithSubjects.forEach((m) => {
     totalObtained += m.marksObtained;
     totalMax += m.maxMarks || 100;
   });
 
   const percentage = (totalObtained / totalMax) * 100;
-  const subjectsCovered = marks.length;
+  const subjectsCovered = marksWithSubjects.length;
 
   // Performance Index: normalized 0-10 scale based on percentage
   const index = Number(((percentage / 10) * 1).toFixed(2));
